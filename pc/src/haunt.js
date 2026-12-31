@@ -1,0 +1,94 @@
+// 夜の団地で、一度ずつ起きること。夜1と夜2で変わる所。クレヨンと、空きびん
+import { THREE, L, R, rnd, canvasTex, sign, crayon, FONT, KID } from './mats.js';
+import { Batch } from './geo.js';
+import { kit } from './props.js';
+import { Y, HW, IX, UZ, HH, PI, floorOf } from './level.js';
+// あの子のクレヨン。拾うと、自由な線の色になる
+export const CR = {
+  ao: { n: '青', c: [40, 74, 150], t: 'あおは、おまわりさんの いろ。\nよんだら、きてくれる いろ', at: '1階の廊下' },
+  mi: { n: '緑', c: [40, 104, 52], t: 'みどりは、にかいの おばあちゃんの はっぱ。\nおみずを あげると、ほめてくれた', at: '2階の廊下' },
+  ki: { n: '黄', c: [196, 150, 30], t: 'きいろは、うちの でんきの いろ。\nついてる あいだは、かえれない', at: '3階の廊下' },
+  ch: { n: '茶', c: [112, 68, 30], t: 'ちゃいろは、びんの いろ。\nふえると、こえが おおきくなる', at: '303号室' },
+  ak: { n: '赤', c: [160, 34, 24], t: 'あかは、さんりんしゃ。\nおとうさんが、なおしてくれた', at: '4階の廊下' },
+  mo: { n: '桃', c: [186, 96, 120], t: 'ももいろは、おかあさんの くち。\nあんまり、しゃべらない', at: '403号室' },
+};
+const css = c => `rgb(${c.join()})`;
+const PICS = { // それぞれの色だけで描いた、小さな絵
+  ao: (g, c, F, k) => { F(k, 96, 96, 190, 46); c(k, 9, (a, b) => { g.moveTo(80 + a, 146 + b); g.lineTo(306, 146 + b); g.ellipse(192 + a, 214 + b, 70, 74, 0, 0, 7); }); F(k, 126, 300, 132, 74); c(k, 6, (a, b) => { g.moveTo(166, 206 + a); g.lineTo(168, 214); g.moveTo(216, 206 + b); g.lineTo(218, 214); g.moveTo(166, 246 + a); g.quadraticCurveTo(192, 264 + b, 218, 246); }); },
+  mi: (g, c, F, k) => { F(k, 144, 290, 96, 72); for (let i = 0; i < 9; i++) c(k, 9, (a, b) => { const q = -1.3 + i * .32; g.moveTo(192, 288); g.quadraticCurveTo(192 + Math.sin(q) * 60, 200, 192 + Math.sin(q) * 130 + a, 150 - Math.cos(q) * 40 + b); }, 2); },
+  ki: (g, c, F, k) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c('#3a362e', 4, (a, b) => { g.rect(66 + i * 64 + a, 74 + j * 70 + b, 50, 46); }, 2); if (i === 2 && j === 0) F(k, 68 + i * 64, 78 + j * 70, 46, 38, 5); } c('#3a362e', 6, (a, b) => { g.rect(48 + a, 56 + b, 288, 300); }); },
+  ch: (g, c, F, k) => { for (let i = 0; i < 5; i++) { const x = 62 + i * 56, h = 110 + i * 20; F(k, x, 340 - h, 34, h, 7); c(k, 7, (a, b) => { g.moveTo(x + 12 + a, 340 - h); g.lineTo(x + 12, 300 - h + b); g.lineTo(x + 24, 300 - h); g.lineTo(x + 24, 340 - h); }); } c('#3a362e', 6, (a, b) => { g.moveTo(40, 342 + a); g.lineTo(350, 342 + b); }); },
+  ak: (g, c, F, k) => { c(k, 11, (a, b) => { g.ellipse(276 + a, 286 + b, 48, 48, 0, 0, 7); g.moveTo(156, 304); g.ellipse(120 + a, 306 + b, 32, 32, 0, 0, 7); g.moveTo(276, 286); g.lineTo(250, 150 + a); g.lineTo(206, 142); g.moveTo(262, 206); g.lineTo(140, 262 + b); g.lineTo(120, 306); g.moveTo(110, 232 + a); g.lineTo(176, 232); }); },
+  mo: (g, c, F, k) => { c('#3a362e', 6, (a, b) => { g.ellipse(192 + a, 186 + b, 96, 116, 0, 0, 7); }); for (let i = 0; i < 16; i++) c('#3a362e', 5, (a, b) => { g.moveTo(100 + i * 12, 96 + a); g.quadraticCurveTo(86 + i * 13, 240, 92 + i * 13 + b, 356); }, 1); F(k, 156, 232, 72, 20, 4); c(k, 7, (a, b) => { g.moveTo(152, 242 + a); g.lineTo(232, 242 + b); }); },
+};
+// 開かない扉。前に立つと、一言だけわかること
+export const LOCK = {
+  '107': ['チラシが、口いっぱいに、つめこまれている。', 'もう何年も、だれも住んでいない。'],
+  '105': ['かぎがかかっている。中は、がらんどうの音がする。'],
+  '206': ['かぎがかかっている。くつが、そろえて置いてある。', 'テレビの音が、やんだ。……気のせいか。'],
+  '205': ['かぎがかかっている。', '「聞こえません」と、内側から紙が貼ってある。'],
+  '203': ['かぎがかかっている。のぞき穴は、内側からふさいである。'],
+  '307': ['「立入禁止」。中の床が、落ちているらしい。'],
+  '306': ['板が、打ちつけてある。外から。'],
+  '305': ['新聞がたまっている。いちばん下は、三十年前だ。'],
+  '407': ['今月の新聞が、たまっている。……この人も、消えた八人の一人だ。'],
+  '406': ['今月の新聞が、たまっている。……ここも、帰っていない。', '扉の下のほうに、小さな手のあとがある。'],
+};
+export class Haunt {
+  constructor(G, W, M, X) {
+    Object.assign(this, { G, W, M, X, cr: {}, bot: [], done: {}, t: 0 }); const g = this.g = W.group();
+    // ---- クレヨン ----
+    const at = { ao: [.93, Y(1), -6.25, 1], mi: [.70, Y(2), -12.45, 2], ki: [-.62, Y(3), -11.55, 3], ch: [W.rooms['303'].X(6.42), Y(3) + 1.125, W.rooms['303'].Z(2.24), 3], ak: [.62, Y(4), -7.35, 4], mo: [W.rooms['403'].X(1.72), Y(4) + .345, W.rooms['403'].Z(2.18), 4] };
+    for (const k in CR) { const C = CR[k], q = W.group(g), col = new THREE.Color(css(C.c)), m = new THREE.MeshStandardMaterial({ color: col, roughness: .6, emissive: col, emissiveIntensity: .22 }), a = at[k]; W.cyl(q, .0085, .085, m, 0, .009, 0, PI / 2); W.mesh(q, new THREE.CylinderGeometry(.002, .0085, .014, 10), m, 0, .009, .049).rotation.x = PI / 2; W.mesh(q, new THREE.CylinderGeometry(.0092, .0092, .045, 10), M.paper, 0, .009, -.008).rotation.x = PI / 2; q.position.set(a[0], a[1], a[2]); q.rotation.y = R(0, 6); const pic = crayon(384, 420, (g2, c, F) => PICS[k](g2, c, F, css(C.c))); this.cr[k] = { ...C, k, g: q, f: a[3], pos: new THREE.Vector3(a[0], a[1] + .03, a[2]), pic: pic.image }; }
+    // ---- 空きびん ----
+    this.crates = [[.90, Y(1) + .25, -20.1], [.90, Y(2) + .25, -3.4], [.90, Y(3) + .25, -19.7], [.90, Y(4) + .25, -19.0], [W.rooms['303'].X(1.05), Y(3) + .25, W.rooms['303'].Z(2.2)]].map(a => ({ p: new THREE.Vector3(...a), n: 2 }));
+    { const f = W.group(g), B = new Batch(); kit(B, M).bottle(0, -.15, 0, 0, 0x2c1c0a); B.flush(f); f.visible = false; this.fly = f; const s = W.group(g), B2 = new Batch(); for (let i = 0; i < 26; i++) { const q = R(.008, .035), a = R(0, 6.28), d = Math.pow(rnd(), .6) * .5; B2.box(M.vg, q, .004, q * R(.4, 1.2), Math.cos(a) * d, .008, Math.sin(a) * d, { c: 0x2c1c0a, ry: R(0, 3), rx: R(-.4, .4) }); } B2.flush(s); s.visible = false; this.bits = s; }
+    // ---- 向かいの棟の窓 ----
+    const wT = near => canvasTex(256, 256, (c, w, h) => { const k = c.createRadialGradient(130, 110, 10, 130, 120, 190); k.addColorStop(0, '#e8bd6a'); k.addColorStop(1, '#6a4a1c'); c.fillStyle = k; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(90,56,18,.75)'; c.fillRect(0, 0, 44, h); c.fillRect(212, 0, 44, h); for (let x = 0; x < 256; x += 9) { if (x > 40 && x < 210) continue; c.fillStyle = 'rgba(40,22,6,.4)'; c.fillRect(x, 0, 3, h); } c.filter = 'blur(2px)'; c.fillStyle = '#070503'; const s = near ? 1.62 : 1, y = near ? 118 : 150; c.beginPath(); c.ellipse(128, y - 46 * s, 20 * s, 25 * s, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(128 - 46 * s, 260); c.quadraticCurveTo(128 - 44 * s, y - 14 * s, 128 - 12 * s, y - 20 * s); c.lineTo(128 + 12 * s, y - 20 * s); c.quadraticCurveTo(128 + 44 * s, y - 14 * s, 128 + 46 * s, 260); c.fill(); if (near) for (const q of [-1, 1]) { c.save(); c.translate(128 + q * 62, 92); for (let i = 0; i < 5; i++) { c.save(); c.rotate((i - 2) * .32); c.fillRect(-4, -34, 8, 34); c.restore(); } c.beginPath(); c.arc(0, 4, 15, 0, 7); c.fill(); c.fillRect(-9, 6, 18, 170); c.restore(); } c.filter = 'none'; c.fillStyle = '#0a0806'; c.fillRect(0, 0, w, 7); c.fillRect(0, h - 7, w, 7); c.fillRect(0, 0, 7, h); c.fillRect(w - 7, 0, 7, h); });
+    this.win = [0, 1].map(i => { const m = new THREE.MeshBasicMaterial({ map: wT(i), fog: false, color: 0xffffff }); const p = W.plane(g, 2.1, 1.9, m, 30, Y(3) + (i ? .4 : 2.2), -10.5, 0, -PI / 2); p.visible = false; return p; });
+    // ---- 小さな影 ----
+    { const t = canvasTex(256, 512, (c, w, h) => { c.clearRect(0, 0, w, h); c.filter = 'blur(3px)'; c.fillStyle = '#020202'; c.beginPath(); c.ellipse(128, 108, 50, 56, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(80, 96); c.quadraticCurveTo(66, 190, 84, 214); c.lineTo(172, 214); c.quadraticCurveTo(190, 190, 176, 96); c.fill(); c.beginPath(); c.moveTo(98, 168); c.lineTo(158, 168); c.quadraticCurveTo(178, 260, 190, 372); c.lineTo(66, 372); c.quadraticCurveTo(78, 260, 98, 168); c.fill(); c.fillRect(96, 366, 20, 136); c.fillRect(140, 366, 20, 136); c.fillRect(72, 190, 17, 150); c.fillRect(167, 190, 17, 150); c.filter = 'none'; }); const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false }); this.kid = W.plane(g, .62, 1.24, m, -.70, Y(4) + .61, UZ[3] + .15); this.kid.visible = false; }
+    // ---- 夜2だけの物：三輪車、ぬれた足あと、クレヨンのしるし ----
+    this.n2 = W.group(g); const tr = this.trike = W.trikeAt(this.n2, -.30, Y(1), -9.0, 0); tr.children.forEach(c => { if (c.geometry.type === 'TorusGeometry') (tr.wh = tr.wh || []).push(c); });
+    const ft = canvasTex(128, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.filter = 'blur(2px)'; c.fillStyle = 'rgba(176,190,190,.62)'; c.beginPath(); c.ellipse(62, 196, 25, 32, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(66, 104, 33, 42, .1, 0, 7); c.fill(); c.fillRect(56, 100, 20, 92); [[34, 58, 12], [54, 44, 11], [72, 42, 10], [88, 50, 9], [101, 64, 8]].forEach(a => { c.beginPath(); c.arc(...a, 0, 7); c.fill(); }); c.filter = 'none'; }), fm = new THREE.MeshStandardMaterial({ map: ft, transparent: true, depthWrite: false, roughness: .12, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); this.feet = [];
+    for (let i = 0; i < 46; i++) { const z = -23.4 + i * .44, x = -.42 + Math.sin(i * .5) * .10 + (i % 2 ? .07 : -.07), p = W.mesh(this.n2, new THREE.PlaneGeometry(.075, .15), fm, x, Y(2) + .008, z); p.rotation.set(-PI / 2, 0, PI + (i % 2 ? -.15 : .15)); p.visible = false; this.feet.push(p); }
+    const cT = crayon(384, 384, (c, S) => { S('#8e2418', 15, (a, b) => { c.ellipse(192 + a * 2, 180 + b * 2, 140, 136, 0, 0, 7); }, 5); c.fillStyle = '#8e2418'; c.font = `64px ${KID}`; c.textAlign = 'center'; c.fillText('ここ', 192, 170); c.fillText('いた', 192, 240); }, null), cm = new THREE.MeshStandardMaterial({ map: cT, transparent: true, depthWrite: false, roughness: .8, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }); this.marks = [0, 1].map(() => { const p = W.mesh(this.n2, new THREE.PlaneGeometry(.62, .62), cm, 0, -20, 0); p.rotation.y = PI / 2; return p; });
+    const pics = [[1, -11.02, 1.9, 1.0, (c, S) => { S('#3a2a1a', 8, (a, b) => { c.rect(90 + a, 250 + b, 844, 20); c.moveTo(512, 60 + a); c.lineTo(512, 250 + b); }, 3); S('#2c4a86', 8, (a, b) => { c.ellipse(260 + a, 130 + b, 46, 50, 0, 0, 7); c.moveTo(260, 180); c.lineTo(260 + a, 250); c.moveTo(260, 200); c.lineTo(400 + a, 232 + b); }, 4); S('#b08a20', 6, (a, b) => { c.rect(400 + a, 196 + b, 60, 50); }, 3); S('#8e2418', 8, (a, b) => { c.ellipse(740 + a, 160 + b, 32, 36, 0, 0, 7); c.moveTo(740, 196); c.lineTo(740 + a, 250); }, 4); for (let i = 0; i < 6; i++) S('#1a1416', 12, (a, b) => { c.ellipse(930 + a * 4, 200 + b * 6, 30, 110, 0, 0, 7); }, 2); c.fillStyle = '#1a1416'; c.font = `56px ${KID}`; c.textAlign = 'center'; c.fillText('きいてくれる ひと', 330, 350); c.fillText('わたし', 740, 350); c.fillText('まってる', 930, 420); }], [3, -16.55, 2.0, 1.05, (c, S) => { S('#1a1416', 7, (a, b) => { for (let i = 0; i < 6; i++) { c.moveTo(60 + i * 160 + a, 60); c.lineTo(60 + i * 160, 380 + b); } c.moveTo(60, 60 + a); c.lineTo(870, 60 + b); c.moveTo(60, 380 + a); c.lineTo(870, 380); }, 3); [0, 1, 3, 4].forEach(i => { S('#1a1416', 6, (a, b) => { c.ellipse(140 + i * 160 + a, 190 + b, 30, 34, 0, 0, 7); c.moveTo(140 + i * 160, 224); c.lineTo(140 + i * 160 + a, 330); }, 3); S('#8e2418', 7, (a, b) => { c.moveTo(118 + i * 160, 182 + a); c.lineTo(162 + i * 160, 182 + b); }, 4); }); S('#c8952e', 8, (a, b) => { c.ellipse(460 + a, 250 + b, 22, 25, 0, 0, 7); c.moveTo(460, 275); c.lineTo(460 + a, 350); }, 4); c.fillStyle = '#1a1416'; c.font = `52px ${KID}`; c.textAlign = 'center'; c.fillText('みんな、おきてる', 500, 460); }]];
+    for (const [f, z, w, h, d] of pics) { const p = W.mesh(this.n2, new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: crayon(1024, 512, d, null), transparent: true, depthWrite: false, roughness: .8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), -HW + .016, Y(f) + 1.32, z); p.rotation.y = PI / 2; }
+    { const x = IX - 7.0 - .016, p = this.palm = W.group(g); for (const [n, y, z, r] of [[0, 1.15, -.12, .2], [1, 1.32, .13, -.3], [2, .92, .05, .1]]) { const B = new Batch(); B.decal(M.decal, 'hand', .20, .40, 0, 0, 0, { flip: n === 1 }); const q = W.group(p); B.flush(q); q.position.set(x, Y(4) + y - .05, W.z404 + z); q.rotation.set(0, -PI / 2, r); q.visible = false; } }
+    this.reset();
+  }
+  // 夜の始まりごと
+  reset() { const G = this.G; this.done = {}; this.t = 0; this.win.forEach(w => { w.visible = false; }); this.kid.visible = false; this.fly.visible = this.bits.visible = false; this.fl = null; this.gz = 0; this.pace = 0; this.palm.children.forEach(c => { c.visible = false; }); this.crates.forEach(c => { c.n = 2; }); this.n2.visible = G.ph === 'n2' && this.on !== false; this.feet.forEach(f => { f.visible = false; }); for (const k in this.cr) this.cr[k].g.visible = this.on !== false && !(G.cr || {})[k]; this.G.bot = Math.min(this.G.bot || 0, 2);
+    if (this.W.dangle) { this.W.dangle.visible = true; } this.W.hides.forEach(h => { h.mark = 0; }); this.marks.forEach(m => { m.position.y = -20; });
+    if (G.ph === 'n2' && this.on !== false) { const L = Object.entries(G.hu || {}).map(([i, n]) => [this.W.hides[i], n]).filter(a => a[0] && a[0].kind === 'ps').sort((a, b) => b[1] - a[1]).slice(0, 2); L.forEach(([h], i) => { h.mark = 1; this.marks[i].position.set(-HW + .018, h.y + 1.42, h.z + .69); }); this.trike.position.set(-.45, Y(1), -8.25); this.trike.rotation.y = -1.9; } }
+  once(k) { if (this.done[k]) return false; this.done[k] = 1; return true; }
+  sees(x, y, z, a = .97) { const c = this.G.cam, v = this.v || (this.v = new THREE.Vector3()), f = this.f || (this.f = new THREE.Vector3()); v.set(x, y, z).sub(c.position).normalize(); f.set(0, 0, -1).applyEuler(c.rotation); return v.dot(f) > a; }
+  throw() { const G = this.G, P = G.P; if (!(G.bot > 0) || P.hid || P.cine || this.fl) return; G.bot--; const c = G.cam, d = new THREE.Vector3(0, .16, -1).applyEuler(c.rotation).normalize(); this.fl = { p: c.position.clone().addScaledVector(d, .4), v: d.multiplyScalar(11), t: 0 }; this.fly.visible = true; G.S.shot('shoe2', .2, { rate: 1.6 }); }
+  flying(dt) { const f = this.fl, G = this.G, W = this.W; if (!f) return; for (let i = 0; i < 3; i++) { const q = f.p.clone().addScaledVector(f.v, dt / 3); f.v.y -= 9.8 * dt / 3; f.t += dt / 3; const g = W.ground(f.p.x, f.p.z, f.p.y), hit = !W.clear(f.p, q, true) || (q.y < g + .04 && f.p.x < 1.3); if (hit || f.t > 2.2 || q.y < -.3) { const out = f.p.x > 1.2, y = out ? 0 : W.ground(f.p.x, f.p.z, f.p.y + .3); this.fl = null; this.fly.visible = false; if (!out) { this.bits.visible = true; this.bits.position.set(f.p.x, y, f.p.z); this.bits.rotation.y = R(0, 6); } const d = Math.hypot(f.p.x - G.P.x, f.p.z - G.P.z), pn = this.X.pan(f.p.x, f.p.z); G.S.place('glass', d, pn, { vol: 1.9, other: out }); G.S.place('dish', d, pn, { vol: .7, rate: 1.3, other: out }); if (!out) { this.G.B.hear(f.p.x, y, f.p.z, 26, 'loud'); if (G.B.on && G.B.F('ears') === 'blank' && this.once('noear')) this.X.mutter('……来ない。耳を、描いていないからだ。', 3.5); } return; } f.p.copy(q); } this.fly.position.copy(f.p); this.fly.rotation.x += dt * 13; }
+  update(dt) {
+    const G = this.G, W = this.W, P = G.P, S = G.S, X = this.X, B = G.B; this.flying(dt); if (G.mode !== 'play') return; const f = floorOf(P.y), rm = X.roomOf(P.x, P.y, P.z), hall = !rm && P.z < 0 && P.z > -24; this.t += dt;
+    for (const k in this.cr) { const c = this.cr[k]; if (c.g.visible) c.g.children[0].material.emissiveIntensity = .20 + .16 * Math.sin(G.t * 2.4); }
+    const calm = !B.on || (B.st !== 'chase' && B.st !== 'snap' && B.st !== 'search');
+    if (this.on === false) return; if (G.ph === 'n1') {
+      // 3階：上の足音が、ついてくる。止まると、ひとつ遅れて止まる
+      if (f === 3 && hall && G.keys.k403 && !G.oshi && calm && !this.done.pace2) { const st = G.stepN || 0; if (st !== this.sn) { this.sn = st; if (P.z < -4 && P.z > -21) { this.pace++; const z = P.z; if (this.pace > 2) X.wait(.22).then(() => { S.place('man' + (1 + st % 4), 2.4, X.pan(P.x, z) * .2, { vol: 1.35, other: 1, rate: .9 }); }); this.idle = 0; } } else if (this.pace > 5) { this.idle = (this.idle || 0) + dt; if (this.idle > .9 && this.once('pace1')) { S.place('man2', 2.2, 0, { vol: 1.7, other: 1, rate: .85 }); X.mutter('……上も、止まった。', 2.6); } } if (this.done.pace1 && P.z > -5) this.done.pace2 = 1; }
+      // 3階：向かいの棟から、だれかが見ている
+      if (f === 3 && hall && P.z > -17 && P.z < -6 && G.keys.k403 && this.done.pace1 && this.once('win')) { this.win[0].visible = true; this.win[0].position.z = P.z + 5.5; S.flick(); this.wt = 0; }
+      if (this.win[0].visible) { const w = this.win[0].position; this.wt += dt; if (this.sees(w.x, w.y, w.z, .975)) { this.gz += dt; if (this.gz > .9) { this.win[0].visible = false; S.pop(); this.gz = 0; X.wait(1.5).then(() => { if (this.once('win2')) { this.win[1].visible = true; this.win[1].position.z = w.z - 1.0; S.pop(); S.hit(.14); this.wt = 0; this.gz = 0; } }); } } else if (this.wt > 26) this.win[0].visible = false; }
+      if (this.win[1].visible) { const w = this.win[1].position; this.wt += dt; if (this.sees(w.x, w.y, w.z, .97)) { this.gz += dt; if (this.gz > .7 && this.once('win3')) X.mutter('……見ている。あの夜も、そうしていたのか。', 3.6); } if (this.gz > 3 || this.wt > 12 || f !== 3) { this.win[1].visible = false; S.pop(); } }
+      // 3階：板でふさいだ306の中から
+      if (f === 3 && hall && Math.abs(P.z - UZ[1]) < 1.2 && this.pace > 0 && calm && this.once('plank')) { for (let i = 0; i < 3; i++) X.wait(.1 + i * .5).then(() => { S.knock(.55 + i * .2); P.shake = .06 + i * .03; }); }
+      // 4階：403の前に、小さな影
+      if (f === 4 && hall && P.z > -7 && G.keys.k403 && !G.oshi && this.once('kid')) { this.kid.visible = true; this.kt = 0; }
+      if (this.kid.visible) { this.kt += dt; if (this.sees(this.kid.position.x, this.kid.position.y, this.kid.position.z, .985)) this.gz2 = (this.gz2 || 0) + dt; if (this.gz2 > .8 || P.z < -8.5 || this.kt > 14) { this.kid.visible = false; X.flicker(.5); if (this.gz2 > .3) X.wait(.7).then(() => X.whisper('k1', 0, .7)); } }
+    }
+    if (G.ph === 'n2') {
+      const tr = this.trike; if (this.t < 14 && f === 1 && tr.wh) tr.wh.forEach((w, i) => { w.rotation.z += dt * Math.max(0, 5 - this.t * .36) * (i ? 1.4 : 1); }); if (f === 1 && !rm && this.once('trike')) { S.creak(.5, X.pan(tr.position.x, tr.position.z)); X.wait(.6).then(() => S.creak(.35, X.pan(tr.position.x, tr.position.z))); X.wait(1.4).then(() => X.mutter('三輪車。……四階に、あったはずだ。', 3.4)); }
+      if (G.chainSeen && !G.keys.k405) { const n = Math.min(46, Math.floor((this.ft = (this.ft || 0) + dt * 5))); this.feet.forEach((p, i) => { p.visible = i < n; }); if (f === 2 && hall && this.once('feet')) X.wait(.5).then(() => X.mutter('ぬれた、小さな足あと。……207号室へ、つづいている。', 4)); }
+      for (const h of W.hides) if (h.mark && h.f === f && hall && Math.abs(P.z - h.z) < 3.4 && this.sees(h.x, h.y + 1.4, h.z, .55) && this.once('mark')) { X.mutter('ゆうべ、わたしが隠れた所だ。……しるしが、ついている。', 4.2); X.wait(3).then(() => X.tip('mark', [], 'しるしのある所に隠れると、見つかる。別の扉を使う', 8)); }
+      if (rm === 'balc' && P.z < W.z404 - .75 && !this.done.palm && this.once('palm')) { this.palm.children.forEach((c, i) => X.wait(.12 + i * .34).then(() => { c.visible = true; S.thump(.9 - i * .15); P.shake = .22 - i * .05; })); X.wait(1.8).then(() => X.mutter('……404号室に、だれか、いる。', 3)); }
+      if (rm === '405' && G.has.kabe405 && calm && this.once('knock')) X.wait(2.2).then(() => { for (let i = 0; i < 2; i++) X.wait(i * .42).then(() => S.knock(.5)); });
+    }
+  }
+}

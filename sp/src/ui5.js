@@ -1,0 +1,20 @@
+// 五章だけの画面：答えを選ぶ、五枚の顔、流れる文字
+const CSS = `
+#ask5{position:absolute;left:16px;right:16px;bottom:calc(58px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;animation:a5 .7s .1s backwards}@keyframes a5{from{opacity:0}}
+#ask5 p{font-family:var(--kid);font-size:23px;line-height:1.5;margin:0 0 12px;text-align:center;color:#efe6d0;text-shadow:0 0 9px #000,0 0 4px #000,0 1px 2px #000}
+#ask5 button{min-height:64px;padding:10px 18px;border:1px solid rgba(217,211,191,.30);border-radius:3px;background:rgba(8,8,7,.62);color:#e6dec8;font-size:19px;line-height:1.45;text-align:center;text-shadow:0 0 5px #000;touch-action:none}#ask5 button span{display:inline-block}#ask5 button:active,#ask5 button.down{background:var(--paper);color:var(--ink);text-shadow:none}
+#ask5.out{animation:none;opacity:0;transition:opacity .35s;pointer-events:none}#ask5.out button{pointer-events:none!important}
+.e5 #cap.low{bottom:calc(15% + env(safe-area-inset-bottom));padding:14px 26px;background:radial-gradient(closest-side,rgba(4,4,3,.5),rgba(4,4,3,0))}
+.f5{position:absolute;inset:0;background:#030303;color:var(--paper);overflow:hidden;opacity:0;transition:opacity 1.8s;pointer-events:auto;z-index:6}.f5.on{opacity:1}
+.f5 .faces{position:absolute;left:0;right:0;top:calc(7% + env(safe-area-inset-top));display:flex;flex-wrap:wrap;justify-content:center;gap:14px 12px;padding:0 20px}.f5 .faces figure{margin:0;width:42%;opacity:0;transform:translateY(10px);transition:opacity 1.6s,transform 1.6s}.f5 .faces figure.on{opacity:1;transform:none}.f5 .faces canvas{display:block;width:100%;height:auto;box-shadow:0 8px 26px rgba(0,0,0,.8)}.f5 .faces figure:nth-child(n+3){width:28.5%}.f5 .faces figcaption{font-size:11.5px;line-height:1.5;color:var(--ash);text-align:center;margin-top:7px;letter-spacing:.04em}.f5 .faces figure:nth-child(n+3) figcaption{font-size:10.5px;letter-spacing:0;white-space:nowrap}
+.f5 .row{position:absolute;left:28px;right:28px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;opacity:0;transition:opacity 1.2s;pointer-events:none}.f5 .row.on{opacity:1;pointer-events:auto}.f5 .row button{height:56px;border:1px solid rgba(217,211,191,.42);border-radius:3px;font-size:17px;background:rgba(8,8,7,.5)}
+.f5 .roll{position:absolute;left:0;right:0;top:0;text-align:center;will-change:transform;padding:0 30px}.f5 .roll h1{font-size:60px;margin:0 0 70px;letter-spacing:.1em}.f5 .roll h2{font-size:15px;font-weight:500;color:var(--ash);margin:64px 0 10px;letter-spacing:.14em}.f5 .roll p{text-wrap:balance;font-size:18px;line-height:2;margin:0}.f5 .roll p.s{font-size:12.5px;line-height:1.95;color:var(--ash)}
+.f5 .line{position:absolute;left:0;right:0;top:46%;text-align:center;font-size:22px;line-height:1.9;padding:0 28px;opacity:0;transition:opacity .9s}.f5 .line.on{opacity:1}.f5 .line.mu{font-size:19px;color:#9c9584}.f5 .line span{display:inline-block}
+.f5 .pic{position:absolute;inset:0;background:rgba(3,3,3,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}.f5 .pic img{max-width:82%;max-height:76%;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}.f5 .pic small{font-size:14px;color:var(--ash)}.f5 .pic button{height:48px;padding:0 34px;border:1px solid rgba(217,211,191,.42);border-radius:3px;font-size:16px}
+`;
+export function style() { if (document.getElementById('css5')) return; const s = document.createElement('style'); s.id = 'css5'; s.textContent = CSS; document.head.append(s); }
+export const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+export function choose5(E, q, list, done) {
+  const e = el('div'); e.id = 'ask5'; if (q) { const p = el('p'); E.phr(p, q); e.append(p); } let did = false; const t0 = performance.now();
+  list.forEach((s, i) => { const b = el('button'); E.phr(b, s); E.press(b, () => { if (did || performance.now() - t0 < 250) return; did = true; b.classList.add('down'); E.S.button(); e.classList.add('out'); setTimeout(() => e.remove(), 420); done(i); }); e.append(b); }); E.$('ui').append(e); return e;
+}

@@ -1,0 +1,56 @@
+﻿「証言」PC版で使っている物と、その条件
+（2026年12月30日に、それぞれの配布元で確かめました）
+
+■ 声
+Qwen3-TTS（VoiceDesign と Base。Apache License 2.0）で作った音声です。
+声の持ち主は、文章で指定して作った架空の声です。実在の人の声は使っていません。
+https://github.com/QwenLM/Qwen3-TTS
+
+■ 人物の3Dモデルと動き
+Microsoft Rocketbox（MIT License）を、大きく作り変えて使っています。
+https://github.com/microsoft/Microsoft-Rocketbox
+
+■ 曲の楽器
+tonejs-instruments（Nicholaus P. Brosowsky、Creative Commons Attribution 3.0）の
+ピアノ、コントラバス、バイオリンの録音を、のばす、重ねる、響きを足すなど加工して使っています。
+https://github.com/nbrosowsky/tonejs-instruments
+https://creativecommons.org/licenses/by/3.0/
+
+■ 効果音
+SFXMint（CC0 1.0）を加工して使っています。AIや計算で作られた音です。
+https://creativecommons.org/publicdomain/zero/1.0/
+
+■ 書体
+Shippori Mincho、Yomogi、Klee One（SIL Open Font License 1.1）。
+使う字だけを残して、小さくしています。条件の全文は asset/font/ にあります。
+
+■ 3D表示
+three.js（MIT License）
+https://github.com/mrdoob/three.js
+
+■ 生成AIについて
+声、プログラム、文章、3Dモデルの加工に、生成AIを使っています。
+
+この物語はフィクションです。
+
+
+======== MIT License（Microsoft Rocketbox: Copyright (c) 2020 Microsoft） ========
+======== MIT License（three.js: Copyright (c) 2010-2024 Three.js Authors） ========
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
